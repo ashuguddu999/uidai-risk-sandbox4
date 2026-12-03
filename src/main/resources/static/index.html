@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>UIDAI Risk Score Sandbox UI</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; }
+        input, textarea, button { width: 100%; padding: 10px; margin: 8px 0; box-sizing: border-box; }
+        button { background: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        pre { background: #f4f4f4; padding: 15px; overflow: auto; }
+        .section { margin-bottom: 40px; border: 1px solid #ddd; padding: 20px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+<h1>UIDAI Sandbox - Risk Score Pipeline Demo</h1>
+<p><strong>Token:</strong> demo-token-with-write:risk_test</p>
+
+<div class="section">
+    <h2>1. Initiate Risk Score</h2>
+    <label>Partner ID (for IDOR testing):</label>
+    <input id="partnerId" value="PARTNER_001">
+
+    <label>Aadhaar Number:</label>
+    <input id="aadhaar" value="123456789012">
+
+    <label>Callback URL:</label>
+    <input id="callback" value="https://httpbin.org/post">
+
+    <label>Device Data:</label>
+    <textarea id="device">{"ip":"1.2.3.4","userAgent":"Chrome"}</textarea>
+
+    <button onclick="initiate()">Submit Request (202 Accepted)</button>
+    <pre id="initiateResult">Response will appear here...</pre>
+</div>
+
+<div class="section">
+    <h2>2. Audit Transaction</h2>
+    <label>Transaction ID:</label>
+    <input id="txnId" placeholder="Paste from above">
+    <label>Partner ID to query as:</label>
+    <input id="auditPartner" value="PARTNER_001">
+    <button onclick="audit()">Check Status</button>
+    <pre id="auditResult">Response will appear here...</pre>
+</div>
+
+<script>
+    const TOKEN = "demo-token-with-write:risk_test";
+
+    async function initiate() {
+        const partner = document.getElementById('partnerId').value;
+        const body = {
+            partner_id: partner,
+            aadhaar_number: document.getElementById('aadhaar').value,
+            device_data: document.getElementById('device').value,
+            callback_url: document.getElementById('callback').value
+        };
+        const res = await fetch('/api/v1/risk-score/initiate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + TOKEN,
+                'X-Partner-Id': partner
+            },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        document.getElementById('initiateResult').textContent = JSON.stringify(data, null, 2);
+        if (data.transactionId) {
+            document.getElementById('txnId').value = data.transactionId;
+            document.getElementById('auditPartner').value = partner;
+        }
+    }
+
+    async function audit() {
+        const partner = document.getElementById('auditPartner').value;
+        const txnId = document.getElementById('txnId').value;
+        const res = await fetch('/api/v1/risk-score/audit/' + txnId, {
+            headers: {
+                'Authorization': 'Bearer ' + TOKEN,
+                'X-Partner-Id': partner
+            }
+        });
+        const text = await res.text();
+        try {
+            document.getElementById('auditResult').textContent = JSON.stringify(JSON.parse(text), null, 2);
+        } catch {
+            document.getElementById('auditResult').textContent = text + " (Status: " + res.status + ")";
+        }
+    }
+</script>
+</body>
+</html>

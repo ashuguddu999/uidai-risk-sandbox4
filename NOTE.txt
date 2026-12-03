@@ -1,0 +1,4 @@
+# Add this to static/index.html script section if you want to test IDOR
+# You can add a partner selector and send X-Partner-Id header
+
+# Also update the initiate function in index.html to optionally send X-Partner-Id
